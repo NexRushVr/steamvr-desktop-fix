@@ -13,7 +13,7 @@ Nothing needs to be installed and no admin rights are needed.
 
 Exit code: 0 = done or nothing to do, 1 = something failed, 2 = not done on purpose (the text says why).
 
-The watcher (steamvr-watcher.ps1) loads this file for its functions.
+The watcher (vr-backstage.ps1) loads this file for its functions.
 #>
 param(
   [Parameter(Position = 0)][ValidateSet('status', 'apply', 'undo')][string]$Action = 'status',
@@ -23,9 +23,9 @@ param(
 )
 
 $GpuKeyPath    = 'Software\Microsoft\DirectX\UserGpuPreferences'   # under HKEY_CURRENT_USER
-$DataDir       = Join-Path $env:LOCALAPPDATA 'SteamVRModeWatcher'
+$DataDir       = Join-Path $env:LOCALAPPDATA 'VRBackstage'
 $GpuRecordFile = Join-Path $DataDir 'gpu-undo.json'                 # what was there before the first change
-$WatcherMutex  = 'Local\SteamVRModeWatcher'
+$WatcherMutex  = 'Local\VRBackstageWatcher'
 
 # ---------------------------------------------------------------- finding SteamVR
 $DashRelative = 'bin\win64\vrdashboard.exe'
@@ -226,10 +226,10 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
-public class SvmAdapter { public string Name; public string Luid; public string Key; public bool Software; }
-public class SvmDisplay { public string Luid; public long Technology; }
+public class VrbAdapter { public string Name; public string Luid; public string Key; public bool Software; }
+public class VrbDisplay { public string Luid; public long Technology; }
 
-public static class SvmGpuProbe
+public static class VrbGpuProbe
 {
     [DllImport("dxgi.dll")] static extern int CreateDXGIFactory1(ref Guid riid, out IntPtr factory);
     [DllImport("user32.dll")] static extern int GetDisplayConfigBufferSizes(uint flags, out uint paths, out uint modes);
@@ -247,13 +247,13 @@ public static class SvmGpuProbe
     static string Luid(int high, int low) { return high.ToString("X8") + ":" + low.ToString("X8"); }
 
     // preference: 1 = minimum power, 2 = high performance. Best match first. null = this Windows can't answer.
-    public static List<SvmAdapter> Adapters(int preference)
+    public static List<VrbAdapter> Adapters(int preference)
     {
         Guid factory6 = new Guid("c1b6694f-ff09-44a9-b03c-77900a0a1d17");
         Guid adapter1 = new Guid("29038f61-3839-4626-91fd-086879011a05");
         IntPtr factory;
         if (CreateDXGIFactory1(ref factory6, out factory) != 0) return null;
-        List<SvmAdapter> list = new List<SvmAdapter>();
+        List<VrbAdapter> list = new List<VrbAdapter>();
         try
         {
             EnumByPreference next = Method<EnumByPreference>(factory, 29);
@@ -265,7 +265,7 @@ public static class SvmGpuProbe
                 {
                     if (Method<GetDesc1>(a, 10)(a, d) != 0) continue;
                     int ids = 256, luid = 272 + 3 * IntPtr.Size;   // after the name; after three SIZE_T
-                    SvmAdapter x = new SvmAdapter();
+                    VrbAdapter x = new VrbAdapter();
                     x.Name = Marshal.PtrToStringUni(d).Trim();
                     int vendor = Marshal.ReadInt32(d, ids);
                     x.Key = vendor.ToString("X") + "-" + Marshal.ReadInt32(d, ids + 4).ToString("X") + "-" +
@@ -282,7 +282,7 @@ public static class SvmGpuProbe
     }
 
     // One entry per active monitor. null = the query failed.
-    public static List<SvmDisplay> Displays()
+    public static List<VrbDisplay> Displays()
     {
         const uint OnlyActivePaths = 2;
         for (int attempt = 0; attempt < 3; attempt++)
@@ -293,11 +293,11 @@ public static class SvmGpuProbe
             int rc = QueryDisplayConfig(OnlyActivePaths, ref np, p, ref nm, m, IntPtr.Zero);
             if (rc == 122) continue;                                // the monitors changed in between; ask again
             if (rc != 0) return null;
-            List<SvmDisplay> list = new List<SvmDisplay>();
+            List<VrbDisplay> list = new List<VrbDisplay>();
             for (int i = 0; i < np; i++)
             {
                 int t = i * 72 + 20;                                // the target (monitor) half of the path
-                SvmDisplay x = new SvmDisplay();
+                VrbDisplay x = new VrbDisplay();
                 x.Luid = Luid(BitConverter.ToInt32(p, t + 4), BitConverter.ToInt32(p, t));
                 x.Technology = BitConverter.ToUInt32(p, t + 16);
                 list.Add(x);
@@ -313,8 +313,8 @@ public static class SvmGpuProbe
 function Get-GpuTopology {
   $t = [pscustomobject]@{ Ok = $false; High = $null; Low = $null; Displays = @(); Error = '' }
   try {
-    if (-not ('SvmGpuProbe' -as [type])) { Add-Type -TypeDefinition $GpuProbeSource -ErrorAction Stop }
-    $high = [SvmGpuProbe]::Adapters(2); $low = [SvmGpuProbe]::Adapters(1); $disp = [SvmGpuProbe]::Displays()
+    if (-not ('VrbGpuProbe' -as [type])) { Add-Type -TypeDefinition $GpuProbeSource -ErrorAction Stop }
+    $high = [VrbGpuProbe]::Adapters(2); $low = [VrbGpuProbe]::Adapters(1); $disp = [VrbGpuProbe]::Displays()
     if ($null -eq $high -or $null -eq $low) { $t.Error = 'this Windows version cannot say which GPU is which (needs Windows 10 1803 or newer)'; return $t }
     if ($null -eq $disp) { $t.Error = 'Windows did not return the list of active monitors'; return $t }
     $t.High = $high | Where-Object { -not $_.Software } | Select-Object -First 1
@@ -380,7 +380,7 @@ try {
   if ($Action -eq 'undo') {
     if (-not (Read-GpuRecords).Count) { 'Nothing to undo: no change by this tool is on record.'; exit 0 }
     if ((Test-WatcherMutex) -and -not $Force -and -not $WhatIf) {
-      'The watcher is running and would set the value again within a minute. Turn it off first (steamvr-watcher.ps1 -TurnOff).'
+      'The watcher is running and would set the value again within a minute. Turn it off first (vr-backstage.ps1 -TurnOff).'
       exit 2
     }
     if ($WhatIf) { 'Would restore (nothing written):'; Undo-DashboardGpu -DryRun; exit 0 }

@@ -1,8 +1,8 @@
 """Draws the tray icons (a white VR headset on a rounded tile) as multi-size .ico files into ../Assets.
 
-  steamvrmode-on    green tile  = watcher switched on and running
-  steamvrmode-off   grey tile   = switched off
-  steamvrmode-warn  amber tile  = switched on but not running (starting, or something stopped it)
+  vrbackstage-on    green tile  = watcher switched on and running
+  vrbackstage-off   grey tile   = switched off
+  vrbackstage-warn  amber tile  = switched on but not running (starting, or something stopped it)
 
 Run: python tools/make_icons.py   (needs Pillow)
 """
@@ -15,9 +15,9 @@ SIZES = [16, 20, 24, 32, 40, 48, 64, 128, 256]
 SS = 8
 
 VARIANTS = {
-    "steamvrmode-on": ((0x4A, 0xE0, 0x8A), (0x0F, 0x9A, 0x4E)),
-    "steamvrmode-off": ((0xA8, 0xA8, 0xB0), (0x60, 0x60, 0x6A)),
-    "steamvrmode-warn": ((0xFF, 0xC8, 0x4A), (0xE0, 0x82, 0x0A)),
+    "vrbackstage-on": ((0x4A, 0xE0, 0x8A), (0x0F, 0x9A, 0x4E)),
+    "vrbackstage-off": ((0xA8, 0xA8, 0xB0), (0x60, 0x60, 0x6A)),
+    "vrbackstage-warn": ((0xFF, 0xC8, 0x4A), (0xE0, 0x82, 0x0A)),
 }
 WHITE = (0xFF, 0xFF, 0xFF, 0xFF)
 LENS = (0x1A, 0x14, 0x22, 0xFF)

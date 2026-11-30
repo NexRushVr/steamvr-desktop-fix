@@ -19,5 +19,13 @@
   },
   "CpuLog": {
     "Enabled": false
+  },
+  "BaseStations": {
+    "Enabled": false,
+    "Tool": "",
+    "Stations": [],
+    "WakeOnStart": true,
+    "AfterSteamVR": "sleep",
+    "AfterMinutes": 2
   }
 }

@@ -1,5 +1,5 @@
 <#
-SteamVR mode watcher. Runs hidden in the background while you are signed in. No admin rights.
+VR Backstage watcher. Runs hidden in the background while you are signed in. No admin rights.
 
   - While SteamVR is not running: keeps vrdashboard.exe on the GPU that drives the monitors (GpuPreference=2), so the
     built-in desktop view can work. Same checks and same undo record as fix-steamvr-gpu.ps1.
@@ -8,32 +8,36 @@ SteamVR mode watcher. Runs hidden in the background while you are signed in. No 
                    priority; everything goes back when SteamVR closes. Only on CPUs with two kinds of cores.
       Close apps   closes apps that stay open after SteamVR (politely first, by force only after a wait).
       CPU log      writes which programs used the CPU during the session, to a file on this PC.
+      Base stations  wakes your 2.0 base stations when SteamVR starts and puts them to sleep after it. Needs lhbase.exe,
+                   which is not included (base-stations.ps1, README).
 
-  steamvr-watcher.ps1                  show settings and state (changes nothing)
-  steamvr-watcher.ps1 -TurnOn          start with Windows, and start now
-  steamvr-watcher.ps1 -TurnOff         stop, don't start with Windows, put everything on the E-cores back
-                                       (the GPU setting stays; fix-steamvr-gpu.ps1 undo puts that back)
-  steamvr-watcher.ps1 -TestECores 20   do the E-core step for 20 s, print what changed, put it back
-  steamvr-watcher.ps1 -Watch           the watcher itself (start-hidden.vbs runs this)
+  vr-backstage.ps1                     show settings and state (changes nothing)
+  vr-backstage.ps1 -TurnOn             start with Windows, and start now
+  vr-backstage.ps1 -TurnOff            stop, don't start with Windows, put everything on the E-cores back
+                                       (the GPU setting stays; fix-steamvr-gpu.ps1 undo puts that back; base stations
+                                       stay as they are, a pending sleep is dropped)
+  vr-backstage.ps1 -TestECores 20      do the E-core step for 20 s, print what changed, put it back
+  vr-backstage.ps1 -TestBaseStations   print what the listed base stations report (changes nothing)
+  vr-backstage.ps1 -Watch              the watcher itself (start-hidden.vbs runs this)
 
 Exit code of -TurnOn / -TurnOff: 0 = done, 1 = something didn't stick.
-Settings: config.json next to this file (see config.example.json). Logs: %LOCALAPPDATA%\SteamVRModeWatcher\logs
+Settings: config.json next to this file (see config.example.json). Logs: %LOCALAPPDATA%\VRBackstage\logs
 #>
-param([switch]$Watch, [switch]$TurnOn, [switch]$TurnOff, [int]$TestECores = 0, [string]$By = 'by hand')
+param([switch]$Watch, [switch]$TurnOn, [switch]$TurnOff, [int]$TestECores = 0, [switch]$TestBaseStations, [string]$By = 'by hand')
 
 $LoadedAsLibrary = $MyInvocation.InvocationName -eq '.'
 . (Join-Path $PSScriptRoot 'fix-steamvr-gpu.ps1')      # GPU functions, $DataDir, $WatcherMutex
 
-$SelfPath   = Join-Path $PSScriptRoot 'steamvr-watcher.ps1'
+$SelfPath   = Join-Path $PSScriptRoot 'vr-backstage.ps1'
 $ConfigFile = Join-Path $PSScriptRoot 'config.json'
 $LogDir     = Join-Path $DataDir 'logs'
 $EventLog   = Join-Path $LogDir 'watcher.log'
 $StateFile  = Join-Path $DataDir 'state.json'
-$RunName    = 'SteamVRModeWatcher'
+$RunName    = 'VRBackstageWatcher'
 $RunPath    = 'Software\Microsoft\Windows\CurrentVersion\Run'
 $ApprovedPath = 'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
 $RunCommand = "`"$env:SystemRoot\System32\wscript.exe`" //B //Nologo `"$(Join-Path $PSScriptRoot 'start-hidden.vbs')`""
-$KeepTask   = 'SteamVR Mode Keepalive'
+$KeepTask   = 'VR Backstage Keepalive'
 $Invariant  = [Globalization.CultureInfo]::InvariantCulture
 
 function Write-Event([string]$Message) {
@@ -60,6 +64,7 @@ function Get-DefaultConfig {
     CloseHelpers = @('VRCFaceTracking.ModuleProcess')
     CloseGraceSeconds = 30
     CpuLog      = $false
+    Base        = ConvertTo-BaseConfig $null $PSScriptRoot
   }
 }
 
@@ -84,6 +89,7 @@ function ConvertTo-WatcherConfig([string]$Text) {
     if ($null -ne $j.CloseAfterSteamVR.Apps) { $c.CloseNames = & $strip $j.CloseAfterSteamVR.Apps }
     if ($null -ne $j.CloseAfterSteamVR.Helpers) { $c.CloseHelpers = & $strip $j.CloseAfterSteamVR.Helpers }
     if ($null -ne $j.CloseAfterSteamVR.GraceSeconds) { $c.CloseGraceSeconds = [Math]::Max(1, [Math]::Min(300, [int]$j.CloseAfterSteamVR.GraceSeconds)) }
+    $c.Base = ConvertTo-BaseConfig $j.BaseStations $PSScriptRoot          # a mistake in there only affects that part
     return @{ Config = $c; Error = '' }
   } catch {
     $off = Get-DefaultConfig
@@ -102,7 +108,7 @@ function Read-WatcherConfig {
 $CpuProbeSource = @'
 using System;
 using System.Runtime.InteropServices;
-public static class SvmCpuProbe
+public static class VrbCpuProbe
 {
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern bool GetSystemCpuSetInformation(byte[] info, uint length, out uint needed, IntPtr process, uint flags);
@@ -159,8 +165,8 @@ function Get-ECoreMasks($CpuSets) {
 function Find-ECores {
   if (-not [Environment]::Is64BitProcess) { return [pscustomobject]@{ EMask = [int64]0; FullMask = [int64]0; Reason = 'this is a 32-bit PowerShell' } }
   try {
-    if (-not ('SvmCpuProbe' -as [type])) { Add-Type -TypeDefinition $CpuProbeSource -ErrorAction Stop }
-    $b = [SvmCpuProbe]::Read()
+    if (-not ('VrbCpuProbe' -as [type])) { Add-Type -TypeDefinition $CpuProbeSource -ErrorAction Stop }
+    $b = [VrbCpuProbe]::Read()
     if ($null -eq $b) { return Get-ECoreMasks @() }
     return Get-ECoreMasks (ConvertFrom-CpuSetBuffer $b)
   } catch { return [pscustomobject]@{ EMask = [int64]0; FullMask = [int64]0; Reason = "the CPU check failed: $($_.Exception.Message)" } }
@@ -314,6 +320,8 @@ function Close-Apps([string[]]$Names, [string[]]$Helpers, [int]$Grace) {
   return "$list closed (asked $asked of $($procs.Count))"
 }
 
+. (Join-Path $PSScriptRoot 'base-stations.ps1')        # base station functions (off by default)
+
 # ---------------------------------------------------------------- GPU step of the watcher
 $script:LastGpuNote = ''
 function Update-DashboardGpu($Config) {
@@ -411,6 +419,8 @@ function Invoke-TurnOff {
   foreach ($x in $w) { Wait-Process -Id $x.ProcessId -Timeout 10 -ErrorAction SilentlyContinue }
   $n = 0
   if (-not $other -and (Restore-State)) { $n = Restore-Apps }
+  $bases = if ($other) { '' } else { Stop-BaseStations }
+  if ($bases) { Write-Event $bases }
   if ($w.Count -or $v) { Write-Event "watcher turned OFF ($By): stopped $($w.Count), put back $n program(s)" }
   $run = ((Get-RunValue) -eq $RunCommand)
   $task = Get-KeepTaskState
@@ -418,6 +428,7 @@ function Invoke-TurnOff {
   $ok = Test-SwitchResult $false $run $task $running
   if ($task -eq 'absent') { $task = 'none' }
   "starts with Windows: $run; watcher running: $running; keepalive task: $task; programs put back: $n"
+  if ($bases) { $bases }
   if ($other) { "Another copy of this tool is set to start with Windows ($v). It was left alone." }
   if ($ok) { return 0 }
   Write-Event "turn OFF incomplete: run=$run task=$task running=$running"
@@ -450,6 +461,15 @@ if ($TestECores -gt 0) {
   exit 0
 }
 
+# ---------------------------------------------------------------- base station check (read-only)
+if ($TestBaseStations) {
+  $r = Read-WatcherConfig
+  if ($r.Error) { $r.Error; exit 1 }
+  $lines = @(Test-BaseStations $r.Config.Base)
+  $lines | Select-Object -SkipLast 1
+  exit [int]$lines[-1]
+}
+
 # ---------------------------------------------------------------- status
 if (-not $Watch) {
   $r = Read-WatcherConfig
@@ -465,6 +485,7 @@ if (-not $Watch) {
   "E-core step:          $(if ($cfg.ECores) { 'on' } else { 'off' }); $($m.Reason)$(if ($m.EMask) { ', mask 0x{0:X}' -f $m.EMask })"
   "Close after SteamVR:  $(if ($cfg.CloseApps) { $cfg.CloseNames -join ', ' } else { 'off' })"
   "CPU log:              $(if ($cfg.CpuLog) { 'on' } else { 'off' })"
+  "Base stations:        $(Get-BaseStatusText $cfg.Base)"
   exit 0
 }
 
@@ -497,6 +518,8 @@ if ($cfg.ECores) {
 }
 if ($leftover -and -not $eOn) { Write-Event "put back $(Restore-Apps) program(s): the E-core step is off now" }
 
+Initialize-BaseStations $cfg.Base (Get-Date)
+
 $inVR = $false; $missing = 0; $csv = $null; $vrStart = ''; $lastError = ''
 $lastApply = $lastLog = $lastGpu = [datetime]::MinValue
 
@@ -508,6 +531,7 @@ while ($true) {
       $inVR = $true; $missing = 0
       $vrStart = $now.ToString('yyyy-MM-dd HH:mm', $Invariant)
       $lastApply = $lastLog = $now
+      Enter-BaseSession $now
       $moved = if ($eOn) { "; $(Limit-BackgroundApps $cfg.ECoreApps) background program(s) on the E-cores" } else { '' }
       Write-Event "SteamVR started; vrdashboard.exe GPU setting: $(Get-DashboardGpuText $cfg)$moved"
       if ($cfg.CpuLog) {
@@ -525,6 +549,7 @@ while ($true) {
       $missing++
       if ($missing -ge 3) {                                        # about 15 s without SteamVR: a restart doesn't count
         $inVR = $false; $missing = 0
+        Exit-BaseSession $now
         $back = if ($eOn) { "; $(Restore-Apps) program(s) put back" } else { '' }
         Write-Event "SteamVR closed; vrdashboard.exe GPU setting: $(Get-DashboardGpuText $cfg)$back"
         if ($csv) { Write-CpuSummary $csv $vrStart; $csv = $null }
@@ -535,6 +560,7 @@ while ($true) {
       }
     }
     elseif (($now - $lastGpu).TotalSeconds -ge 60) { $lastGpu = $now; Update-DashboardGpu $cfg }
+    Update-BaseStations (Get-Date)
   } catch {
     if ($_.Exception.Message -ne $lastError) { $lastError = $_.Exception.Message; Write-Event "error: $lastError (at line $($_.InvocationInfo.ScriptLineNumber))" }
   }

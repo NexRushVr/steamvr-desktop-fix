@@ -5,6 +5,9 @@ config.json
 logs/
 state.json
 gpu-undo.json
+basestations-pending.json
+*.log.old
+lhbase.exe
 *.log
 *.csv
 *.bak*

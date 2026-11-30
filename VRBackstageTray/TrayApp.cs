@@ -2,14 +2,14 @@ using System.Diagnostics;
 using System.Reflection;
 using Microsoft.Win32;
 
-namespace SteamVRModeTray;
+namespace VRBackstageTray;
 
 /// <summary>Tray icon: left click switches the watcher on/off, right click = menu. Green = on and running,
 /// grey = off, amber = on but the watcher isn't running (starting, or something stopped it).</summary>
 public sealed class TrayApp : ApplicationContext
 {
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    const string SelfRunName = "SteamVRModeTray";
+    const string SelfRunName = "VRBackstageTray";
 
     readonly Watcher _watcher;
     readonly string? _scriptArgument;
@@ -46,7 +46,7 @@ public sealed class TrayApp : ApplicationContext
         });
         menu.Opening += (_, _) => { Refresh(); _autostart.Checked = AutostartOn(); };
 
-        _tray = new NotifyIcon { ContextMenuStrip = menu, Visible = true, Icon = _off, Text = "SteamVR Mode" };
+        _tray = new NotifyIcon { ContextMenuStrip = menu, Visible = true, Icon = _off, Text = "VR Backstage" };
         _tray.MouseClick += async (_, e) => { if (e.Button == MouseButtons.Left) await ToggleAsync(); };
 
         _poll = new System.Windows.Forms.Timer { Interval = 3000 };
@@ -62,10 +62,10 @@ public sealed class TrayApp : ApplicationContext
         _last = s;
         var (icon, text) = (s.On, s.Running) switch
         {
-            (true, true) => (_on, "SteamVR mode ON - watcher running"),
-            (true, false) => (_warn, "SteamVR mode ON - watcher NOT running"),
-            (false, true) => (_warn, "SteamVR mode OFF - but a watcher is still running"),
-            _ => (_off, "SteamVR mode OFF"),
+            (true, true) => (_on, "VR Backstage ON - watcher running"),
+            (true, false) => (_warn, "VR Backstage ON - watcher NOT running"),
+            (false, true) => (_warn, "VR Backstage OFF - but a watcher is still running"),
+            _ => (_off, "VR Backstage OFF"),
         };
         if (_tray.Icon != icon) _tray.Icon = icon;
         _tray.Text = text + (s.SteamVR ? " (SteamVR on)" : "");   // NotifyIcon text limit 127; this stays short
@@ -80,12 +80,12 @@ public sealed class TrayApp : ApplicationContext
         bool turnOn = !_last.On;
         _busy = true;
         _tray.Icon = _warn;
-        _tray.Text = turnOn ? "SteamVR mode: turning on..." : "SteamVR mode: turning off...";
+        _tray.Text = turnOn ? "VR Backstage: turning on..." : "VR Backstage: turning off...";
         try
         {
             var (code, output) = await _watcher.SwitchAsync(turnOn);
             if (code == 0)
-                Balloon(turnOn ? "SteamVR mode ON" : "SteamVR mode OFF",
+                Balloon(turnOn ? "VR Backstage ON" : "VR Backstage OFF",
                     turnOn ? "The watcher runs and starts with Windows."
                            : "The watcher is stopped and won't start with Windows.", ToolTipIcon.Info);
             else
@@ -129,7 +129,7 @@ public sealed class TrayApp : ApplicationContext
 
     static Icon LoadIcon(string name)
     {
-        using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream($"SteamVRModeTray.{name}.ico")
+        using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream($"VRBackstageTray.{name}.ico")
                       ?? throw new InvalidOperationException($"icon {name} missing");
         return new Icon(s, SystemInformation.SmallIconSize);
     }

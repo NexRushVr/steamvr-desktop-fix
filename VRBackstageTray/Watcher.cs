@@ -1,24 +1,24 @@
 using System.Diagnostics;
 using Microsoft.Win32;
 
-namespace SteamVRModeTray;
+namespace VRBackstageTray;
 
-/// <summary>What the tray shows. "On" = the watcher's autostart (HKCU Run "SteamVRModeWatcher") exists;
+/// <summary>What the tray shows. "On" = the watcher's autostart (HKCU Run "VRBackstageWatcher") exists;
 /// "Running" = the watcher holds its single-instance mutex right now.</summary>
 public readonly record struct WatcherStatus(bool On, bool Running, bool SteamVR);
 
-/// <summary>Reads the watcher's state and switches it through steamvr-watcher.ps1 -TurnOn / -TurnOff,
+/// <summary>Reads the watcher's state and switches it through vr-backstage.ps1 -TurnOn / -TurnOff,
 /// so the tray and a command line do exactly the same thing.</summary>
 public sealed class Watcher
 {
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    const string RunName = "SteamVRModeWatcher";              // $RunName in steamvr-watcher.ps1
-    const string MutexName = @"Local\SteamVRModeWatcher";     // $WatcherMutex in fix-steamvr-gpu.ps1
+    const string RunName = "VRBackstageWatcher";              // $RunName in vr-backstage.ps1
+    const string MutexName = @"Local\VRBackstageWatcher";     // $WatcherMutex in fix-steamvr-gpu.ps1
 
     public string ScriptPath { get; }
     public string FolderPath => Path.GetDirectoryName(ScriptPath)!;
     public static string LogPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SteamVRModeWatcher", "logs", "watcher.log");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VRBackstage", "logs", "watcher.log");
 
     public Watcher(string scriptPath) => ScriptPath = scriptPath;
 
@@ -37,7 +37,7 @@ public sealed class Watcher
         return new WatcherStatus(on, running, steamVR);
     }
 
-    /// <summary>Runs steamvr-watcher.ps1 -TurnOn/-TurnOff hidden; returns its exit code (0 = everything stuck) and output.</summary>
+    /// <summary>Runs vr-backstage.ps1 -TurnOn/-TurnOff hidden; returns its exit code (0 = everything stuck) and output.</summary>
     public async Task<(int Code, string Output)> SwitchAsync(bool on)
     {
         var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"))

@@ -1,5 +1,5 @@
 <#
-Sets up the scheduled task "SteamVR Mode Keepalive" for the signed-in user (no admin needed). It runs keepalive.vbs in
+Sets up the scheduled task "VR Backstage Keepalive" for the signed-in user (no admin needed). It runs keepalive.vbs in
 this folder every 5 minutes, and 15 s after a cancelled restart or shutdown (System event 1073). Only while you are
 signed in. install.ps1 calls this; you don't have to.
 
@@ -8,7 +8,7 @@ signed in. install.ps1 calls this; you don't have to.
 #>
 param([switch]$Remove)
 $ErrorActionPreference = 'Stop'
-$Name = 'SteamVR Mode Keepalive'
+$Name = 'VR Backstage Keepalive'
 $vbs  = Join-Path $PSScriptRoot 'keepalive.vbs'
 
 $old = Get-ScheduledTask -TaskName $Name -TaskPath '\' -ErrorAction SilentlyContinue
@@ -36,7 +36,7 @@ $event1073 = @"
 function Get-TaskXml([string]$ExtraTrigger) { @"
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo>
-    <Description>Starts the SteamVR mode watcher again if it was stopped, for example by a cancelled restart. Set up by install-keepalive.ps1.</Description>
+    <Description>Starts the VR Backstage watcher again if it was stopped, for example by a cancelled restart. Set up by install-keepalive.ps1.</Description>
   </RegistrationInfo>
   <Triggers>
     <TimeTrigger>

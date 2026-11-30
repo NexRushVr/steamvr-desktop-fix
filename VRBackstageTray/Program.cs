@@ -1,11 +1,11 @@
-namespace SteamVRModeTray;
+namespace VRBackstageTray;
 
 static class Program
 {
     /// <summary>
-    ///   SteamVRModeTray.exe                     tray icon (one instance)
-    ///   SteamVRModeTray.exe --on | --off        switch once without the tray, exit code 0 = done
-    ///   --script &lt;path to steamvr-watcher.ps1&gt; default: next to the exe, or one folder up
+    ///   VRBackstageTray.exe                     tray icon (one instance)
+    ///   VRBackstageTray.exe --on | --off        switch once without the tray, exit code 0 = done
+    ///   --script &lt;path to vr-backstage.ps1&gt; default: next to the exe, or one folder up
     /// </summary>
     [STAThread]
     static int Main(string[] args)
@@ -26,13 +26,13 @@ static class Program
         if (once is bool on)
             return File.Exists(script) ? new Watcher(script).SwitchAsync(on).GetAwaiter().GetResult().Code : 1;
 
-        using var single = new Mutex(true, @"Local\SteamVRModeTray", out bool first);
+        using var single = new Mutex(true, @"Local\VRBackstageTray", out bool first);
         if (!first) return 0;
 
         if (!File.Exists(script))
         {
-            MessageBox.Show($"steamvr-watcher.ps1 not found:\n{script}\n\nInstall with install.ps1, or start this with --script <path>.",
-                "SteamVR Mode", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show($"vr-backstage.ps1 not found:\n{script}\n\nInstall with install.ps1, or start this with --script <path>.",
+                "VR Backstage", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
 
@@ -43,9 +43,9 @@ static class Program
 
     static string FindScript()
     {
-        const string name = "steamvr-watcher.ps1";
+        const string name = "vr-backstage.ps1";
         string here = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, name));
         if (File.Exists(here)) return here;
-        return Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", name));   // <install folder>\tray\SteamVRModeTray.exe
+        return Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", name));   // <install folder>\tray\VRBackstageTray.exe
     }
 }

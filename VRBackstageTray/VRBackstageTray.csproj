@@ -8,14 +8,14 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <RootNamespace>SteamVRModeTray</RootNamespace>
-    <AssemblyName>SteamVRModeTray</AssemblyName>
+    <RootNamespace>VRBackstageTray</RootNamespace>
+    <AssemblyName>VRBackstageTray</AssemblyName>
     <ApplicationHighDpiMode>SystemAware</ApplicationHighDpiMode>
     <!-- no ICU (smaller working set), and the culture fix WinForms needs with it -->
     <InvariantGlobalization>true</InvariantGlobalization>
     <PredefinedCulturesOnly>false</PredefinedCulturesOnly>
     <!-- art: tools/make_icons.py -->
-    <ApplicationIcon>Assets\steamvrmode-on.ico</ApplicationIcon>
+    <ApplicationIcon>Assets\vrbackstage-on.ico</ApplicationIcon>
     <!-- no paths of the building PC inside the program -->
     <Deterministic>true</Deterministic>
     <PathMap>$(MSBuildProjectDirectory)=/src</PathMap>
@@ -27,9 +27,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Assets\steamvrmode-on.ico" LogicalName="SteamVRModeTray.on.ico" />
-    <EmbeddedResource Include="Assets\steamvrmode-off.ico" LogicalName="SteamVRModeTray.off.ico" />
-    <EmbeddedResource Include="Assets\steamvrmode-warn.ico" LogicalName="SteamVRModeTray.warn.ico" />
+    <EmbeddedResource Include="Assets\vrbackstage-on.ico" LogicalName="VRBackstageTray.on.ico" />
+    <EmbeddedResource Include="Assets\vrbackstage-off.ico" LogicalName="VRBackstageTray.off.ico" />
+    <EmbeddedResource Include="Assets\vrbackstage-warn.ico" LogicalName="VRBackstageTray.warn.ico" />
   </ItemGroup>
 
 </Project>

@@ -9,16 +9,16 @@ goes only when it is empty after that.
 param([switch]$RestoreGpu, [switch]$KeepGpu)
 $ErrorActionPreference = 'Stop'
 if ($RestoreGpu -and $KeepGpu) { 'Choose one: -RestoreGpu or -KeepGpu.'; exit 1 }
-$AppDir  = Join-Path $env:LOCALAPPDATA 'Programs\SteamVRModeWatcher'
-$DataDir = Join-Path $env:LOCALAPPDATA 'SteamVRModeWatcher'
+$AppDir  = Join-Path $env:LOCALAPPDATA 'Programs\VRBackstage'
+$DataDir = Join-Path $env:LOCALAPPDATA 'VRBackstage'
 $PS      = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
 $HKCU    = [Microsoft.Win32.Registry]::CurrentUser
 $RunPath = 'Software\Microsoft\Windows\CurrentVersion\Run'
 $ApprovedPath = 'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
 # install.ps1 has the same list
-$Files = @('steamvr-watcher.ps1', 'fix-steamvr-gpu.ps1', 'gpu-fix.cmd', 'start-hidden.vbs', 'keepalive.vbs',
+$Files = @('vr-backstage.ps1', 'base-stations.ps1', 'fix-steamvr-gpu.ps1', 'gpu-fix.cmd', 'start-hidden.vbs', 'keepalive.vbs',
            'install-keepalive.ps1', 'uninstall.ps1', 'config.example.json', 'README.md', 'LICENSE')
-$TrayFiles = @('SteamVRModeTray.exe', 'SteamVRModeTray.dll', 'SteamVRModeTray.deps.json', 'SteamVRModeTray.runtimeconfig.json', 'SteamVRModeTray.pdb')
+$TrayFiles = @('VRBackstageTray.exe', 'VRBackstageTray.dll', 'VRBackstageTray.deps.json', 'VRBackstageTray.runtimeconfig.json', 'VRBackstageTray.pdb')
 $left = @()
 
 function Test-Link([string]$Path) {
@@ -72,26 +72,26 @@ foreach ($d in $AppDir, (Join-Path $AppDir 'tray'), $DataDir, (Join-Path $DataDi
 Set-Location -LiteralPath $env:SystemRoot      # so this window doesn't hold the folder open
 
 # ---- tray app
-$trayExe = Join-Path $AppDir 'tray\SteamVRModeTray.exe'
-foreach ($p in @(Get-Process SteamVRModeTray -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $trayExe })) {
+$trayExe = Join-Path $AppDir 'tray\VRBackstageTray.exe'
+foreach ($p in @(Get-Process VRBackstageTray -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $trayExe })) {
   Stop-Process -Id $p.Id -Force; Wait-Process -Id $p.Id -Timeout 10 -ErrorAction SilentlyContinue
 }
-Remove-RunValue 'SteamVRModeTray' $trayExe
+Remove-RunValue 'VRBackstageTray' $trayExe
 
 # ---- watcher off, programs back on their cores
-$watcher = Join-Path $AppDir 'steamvr-watcher.ps1'
+$watcher = Join-Path $AppDir 'vr-backstage.ps1'
 if (Test-Path -LiteralPath $watcher) {
   & $PS -NoProfile -ExecutionPolicy Bypass -File $watcher -TurnOff -By 'uninstall.ps1'
   if ($LASTEXITCODE) { 'The watcher could not be switched off. Nothing was deleted. Sign out and in, then run this again.'; exit 1 }
 }
 $before = $left.Count
-Remove-RunValue 'SteamVRModeWatcher' (Join-Path $AppDir 'start-hidden.vbs')
+Remove-RunValue 'VRBackstageWatcher' (Join-Path $AppDir 'start-hidden.vbs')
 $otherCopy = $left.Count -gt $before          # a copy in another folder is in use; it needs the data folder
 
 $keep = Join-Path $AppDir 'install-keepalive.ps1'
 if (Test-Path -LiteralPath $keep) {
   & $PS -NoProfile -ExecutionPolicy Bypass -File $keep -Remove
-  if ($LASTEXITCODE) { $left += "the scheduled task 'SteamVR Mode Keepalive' (it belongs to another folder, or could not be removed)" }
+  if ($LASTEXITCODE) { $left += "the scheduled task 'VR Backstage Keepalive' (it belongs to another folder, or could not be removed)" }
 }
 
 # ---- GPU setting
@@ -134,11 +134,11 @@ if ($otherCopy) {
 }
 $logs = Join-Path $DataDir 'logs'
 if (Test-Path -LiteralPath $logs) {
-  $made = @(Get-ChildItem -LiteralPath $logs -File -Force | Where-Object { $_.Name -match '^(watcher\.log|cpu-\d{8}-\d{6}(-summary)?\.(csv|txt))$' } | ForEach-Object { $_.Name })
+  $made = @(Get-ChildItem -LiteralPath $logs -File -Force | Where-Object { $_.Name -match '^(watcher\.log|basestations\.log(\.old)?|cpu-\d{8}-\d{6}(-summary)?\.(csv|txt))$' } | ForEach-Object { $_.Name })
   Remove-Known $logs $made
   Remove-Empty $logs
 }
-Remove-Known $DataDir @('state.json')
+Remove-Known $DataDir @('state.json', 'basestations-pending.json')
 if ($keepRecord) { $left += "the undo record $record (kept on purpose)" }
 else { Remove-Known $DataDir @('gpu-undo.json'); Remove-Empty $DataDir }
 

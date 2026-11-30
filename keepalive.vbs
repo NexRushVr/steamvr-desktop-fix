@@ -1,7 +1,7 @@
-' Starts the watcher in this folder if it is not running. Run by the scheduled task "SteamVR Mode Keepalive" every
+' Starts the watcher in this folder if it is not running. Run by the scheduled task "VR Backstage Keepalive" every
 ' 5 minutes and 15 s after a cancelled restart or shutdown (a restart attempt ends hidden programs even when it is
 ' cancelled, and there is no new logon then to start them again).
-' Does nothing while SteamVRModeWatcher is disabled in Task Manager > Startup apps. Never shows a window.
+' Does nothing while VRBackstageWatcher is disabled in Task Manager > Startup apps. Never shows a window.
 Option Explicit
 On Error Resume Next
 
@@ -12,7 +12,7 @@ here = fso.GetParentFolderName(WScript.ScriptFullName)
 
 ' Task Manager's switch: a value whose first byte is odd = disabled. No value = enabled.
 disabled = False
-flag = sh.RegRead("HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run\SteamVRModeWatcher")
+flag = sh.RegRead("HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run\VRBackstageWatcher")
 If Err.Number = 0 And IsArray(flag) Then disabled = ((flag(0) And 1) = 1)
 Err.Clear
 If disabled Then WScript.Quit 0
@@ -24,7 +24,7 @@ If Err.Number = 0 Then
   For Each p In procs
     line = ""
     line = LCase("" & p.CommandLine)
-    If InStr(line, LCase(fso.BuildPath(here, "steamvr-watcher.ps1"))) > 0 Then
+    If InStr(line, LCase(fso.BuildPath(here, "vr-backstage.ps1"))) > 0 Then
       If InStr(line, " -watch") > 0 Then running = True
     End If
   Next
