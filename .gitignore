@@ -1,0 +1,17 @@
+# your own settings
+config.json
+
+# made while running
+logs/
+state.json
+gpu-undo.json
+*.log
+*.csv
+*.bak*
+
+# builds
+bin/
+obj/
+/tray/
+*.user
+.vs/

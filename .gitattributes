@@ -1,0 +1,5 @@
+# cmd.exe needs Windows line endings
+*.cmd text eol=crlf
+*.vbs text eol=crlf
+*.ps1 text eol=crlf
+*.ico binary

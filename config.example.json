@@ -1,0 +1,23 @@
+{
+  "SteamVRPath": "",
+  "GpuFix": {
+    "Mode": "auto"
+  },
+  "EfficiencyCores": {
+    "Enabled": false,
+    "BackgroundApps": [
+      "chrome", "msedge", "firefox", "brave", "opera", "vivaldi",
+      "discord", "slack", "ms-teams", "telegram", "whatsapp",
+      "msedgewebview2", "phoneexperiencehost"
+    ]
+  },
+  "CloseAfterSteamVR": {
+    "Enabled": false,
+    "Apps": ["VRCFaceTracking"],
+    "Helpers": ["VRCFaceTracking.ModuleProcess"],
+    "GraceSeconds": 30
+  },
+  "CpuLog": {
+    "Enabled": false
+  }
+}

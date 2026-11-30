@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <!-- also starts on a PC that only has a newer .NET -->
+    <RollForward>Major</RollForward>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>SteamVRModeTray</RootNamespace>
+    <AssemblyName>SteamVRModeTray</AssemblyName>
+    <ApplicationHighDpiMode>SystemAware</ApplicationHighDpiMode>
+    <!-- no ICU (smaller working set), and the culture fix WinForms needs with it -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <PredefinedCulturesOnly>false</PredefinedCulturesOnly>
+    <!-- art: tools/make_icons.py -->
+    <ApplicationIcon>Assets\steamvrmode-on.ico</ApplicationIcon>
+    <!-- no paths of the building PC inside the program -->
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=/src</PathMap>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\steamvrmode-on.ico" LogicalName="SteamVRModeTray.on.ico" />
+    <EmbeddedResource Include="Assets\steamvrmode-off.ico" LogicalName="SteamVRModeTray.off.ico" />
+    <EmbeddedResource Include="Assets\steamvrmode-warn.ico" LogicalName="SteamVRModeTray.warn.ico" />
+  </ItemGroup>
+
+</Project>
