@@ -21,7 +21,8 @@ watcher (below).
 
 1. Download the repository as a zip and unpack it.
 2. Close SteamVR.
-3. Double-click `gpu-fix.cmd`. It first shows what is set and what it would do. Nothing is changed yet.
+3. Double-click `gpu-fix.cmd`. (Windows may warn about a downloaded file; it is a plain text script you can read
+   first.) It first shows what is set and what it would do. Nothing is changed yet.
 4. Type `apply` and press Enter. To go back later: run it again and type `undo`.
 5. Start SteamVR and look at the desktop view.
 
@@ -126,8 +127,8 @@ If you only used `gpu-fix.cmd`: choose `undo`, then delete the unpacked folder a
   month. Some of those sessions were short tests.
 - It was not recorded whether the desktop view itself came back on that PC.
 - This version is a rewrite of that watcher for other PCs. On that same PC, these were run: install, update, switching on
-  and off (script and tray app), the keepalive task restarting a stopped watcher, `apply` and `undo` (with a stand-in
-  SteamVR folder), and uninstall. The startup entries and the GPU settings were identical before and after.
+  and off (script and tray app), the keepalive task restarting a stopped watcher, `apply`, `undo` and the watcher
+  correcting a wrong value (with a stand-in SteamVR folder), and uninstall. The startup entries and the GPU settings were identical before and after.
 - Not run yet: this version during a real SteamVR session, the extras (efficiency cores, closing apps, CPU log), and
   clicking the tray icon.
 - No other PC has been tested. The rules for laptops, one GPU, split monitors and other CPUs were only tested with made-up
