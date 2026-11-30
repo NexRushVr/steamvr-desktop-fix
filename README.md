@@ -1,9 +1,18 @@
-# SteamVR desktop view fix and watcher
+# VR Mode
 
-For Windows PCs with **two GPUs** (an integrated one in the CPU and a dedicated graphics card) where the built-in
-desktop view in SteamVR's dashboard is blank.
+Two things for SteamVR on Windows. Use either one or both.
 
-## What is wrong
+1. **VR mode:** while SteamVR runs, background programs (browser, chat and so on) move to the CPU's efficiency cores at
+   lower priority, so VR has the performance cores to itself. Everything goes back when SteamVR closes. It can also close
+   apps that stay open after SteamVR, and log what used the CPU. All of this is off until you switch it on.
+2. **Desktop view fix:** for PCs with two GPUs (an integrated one in the CPU and a dedicated graphics card) where the
+   built-in desktop view in SteamVR's dashboard is blank. Works on its own, nothing to install.
+
+No admin rights are needed. A small tray app to switch the watcher on and off is included as source (optional).
+
+## Desktop view fix
+
+### What is wrong
 
 SteamVR's dashboard is a program called `vrdashboard.exe`. Windows can be told which GPU a program runs on. If
 `vrdashboard.exe` is set to "power saving", it runs on the integrated GPU. When your monitors are plugged into the
@@ -17,7 +26,7 @@ of `vrdashboard.exe`. `GpuPreference=1;` means power saving, `GpuPreference=2;` 
 SteamVR manages this value itself, so a change made once in Windows Settings may not stay. That is why there is also a
 watcher (below).
 
-## Quick fix (nothing to install)
+### Quick fix (nothing to install)
 
 1. Download the repository as a zip and unpack it.
 2. Close SteamVR.
@@ -46,14 +55,19 @@ The same from a command line:
 
 If SteamVR is not found, add `-SteamVRPath "D:\SteamLibrary\steamapps\common\SteamVR"` (your folder).
 
-## If SteamVR sets it back: the watcher
+### If SteamVR sets it back
 
-The watcher is a small hidden script. It checks the setting once a minute while SteamVR is **not** running, with the
-same rules as above, and sets it to 2 when it is something else. That includes when nothing is set.
+The watcher (below) checks the setting once a minute while SteamVR is **not** running, with the same rules as above, and
+sets it to 2 when it is something else. That includes when nothing is set. To use the watcher only for VR mode, set
+`GpuFix.Mode` to `off` in its `config.json`.
+
+## Install the watcher
+
+The watcher is a small hidden script. VR mode needs it. Run this from the unpacked folder, without admin rights:
 
     powershell -ExecutionPolicy Bypass -File install.ps1
 
-Run that from the unpacked folder, without admin rights. To switch it off and on later:
+To switch it off and on later:
 
     cd "%LOCALAPPDATA%\Programs\SteamVRModeWatcher"
     powershell -ExecutionPolicy Bypass -File steamvr-watcher.ps1             (show settings and state)
@@ -64,10 +78,18 @@ Run that from the unpacked folder, without admin rights. To switch it off and on
 
 Switching the watcher off does not change the GPU setting. `gpu-fix.cmd` in the same folder does (`undo`).
 
-## Extras (all off by default)
+## VR mode
 
-They are in `config.json` in `%LOCALAPPDATA%\Programs\SteamVRModeWatcher`. Switch the watcher off and on after a change.
-If the file has a mistake in it, the watcher switches everything off and says so in its log.
+It is off after installing. To switch it on:
+
+1. Install the watcher (above).
+2. Open `%LOCALAPPDATA%\Programs\SteamVRModeWatcher\config.json` in Notepad. Under `EfficiencyCores`, change
+   `"Enabled": false` to `"Enabled": true`, and list the programs you want moved in `BackgroundApps`. Leave out SteamVR,
+   your game, your streaming app, overlays, audio and recording programs.
+3. Switch the watcher off and on (above). Its status shows whether your CPU has efficiency cores.
+
+All settings are in that file. Switch the watcher off and on after a change. If the file has a mistake in it, the watcher
+switches everything off and says so in its log.
 
 | Setting | What it does |
 |---|---|
@@ -105,7 +127,7 @@ its menu if you want it at every logon. The icons are drawn by `SteamVRModeTray/
 | `gpu-fix.cmd`, `fix-steamvr-gpu.ps1` | `apply`: the `GpuPreference` number in the one registry value for `vrdashboard.exe` (other parts of that value stay), and a note of the old value in `%LOCALAPPDATA%\SteamVRModeWatcher\gpu-undo.json`. `undo` restores the registry exactly and empties the note. |
 | `install.ps1` | Copies the files to `%LOCALAPPDATA%\Programs\SteamVRModeWatcher`, adds the startup entry `SteamVRModeWatcher` (`HKCU\...\Run`) and the scheduled task `SteamVR Mode Keepalive`, and starts the watcher. |
 | Keepalive task | Every 5 minutes, and after a cancelled restart, starts the watcher if it is not running. A restart that gets cancelled ends the watcher without a new logon. Leave it out with `install.ps1 -NoKeepalive`. |
-| Watcher | The same registry value. Writes `%LOCALAPPDATA%\SteamVRModeWatcher\logs\watcher.log`. The extras only if you switch them on. |
+| Watcher | The same registry value. Writes `%LOCALAPPDATA%\SteamVRModeWatcher\logs\watcher.log`. The VR mode parts only if you switch them on. |
 | Tray app | The startup entry `SteamVRModeTray`, only if you tick it in its menu. |
 
 Everything is for your Windows account only. No admin rights, no services, no internet access. Logs stay on your PC.
@@ -129,8 +151,11 @@ If you only used `gpu-fix.cmd`: choose `undo`, then delete the unpacked folder a
 - This version is a rewrite of that watcher for other PCs. On that same PC, these were run: install, update, switching on
   and off (script and tray app), the keepalive task restarting a stopped watcher, `apply`, `undo` and the watcher
   correcting a wrong value (with a stand-in SteamVR folder), and uninstall. The startup entries and the GPU settings were identical before and after.
-- Not run yet: this version during a real SteamVR session, the extras (efficiency cores, closing apps, CPU log), and
-  clicking the tray icon.
+- VR mode was run on that PC with stand-in programs, including a stand-in for SteamVR: the efficiency-core step, programs
+  started during the session, switching off during the session, ending an app that stays open, and the CPU log. An
+  earlier version of it ran in real SteamVR sessions.
+- Not run yet: this version during a real SteamVR session, closing an app through its window, and clicking the tray
+  icon.
 - No other PC has been tested. The rules for laptops, one GPU, split monitors and other CPUs were only tested with made-up
   data.
 
